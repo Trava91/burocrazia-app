@@ -3,7 +3,7 @@
 ## Cos'è
 
 `03-burocrazia/app/` è una **PWA** (web app installabile sul telefono) che gestisce le
-tre liste burocrazia — **scadenze, appunti, spesa** — il **calendario** (turni +
+tre liste burocrazia — **scadenze, appunti, spesa** (con le **carte fedeltà**) — il **calendario** (turni +
 appuntamenti) e i **conti di coppia** (spese divise con Valentina), parlando **direttamente** con l'API GitHub del repo `Trava91/scadenzario`,
 la stessa fonte di verità usata da Telegram e dalla skill `/burocrazia`. Niente backend,
 niente build: solo HTML/CSS/JS statici serviti da **GitHub Pages**, più chiamate all'API
@@ -28,8 +28,10 @@ oggi cerchiato in rosso, bordo spesso sul mese, sotto-schede MESE · ANNO · RIE
   `http://localhost:8765/app/test/preview.html` (dati locali, finto GitHub in memoria;
   `?prova=1` collauda lo store, `?immagine=1` mostra l'immagine da condividere).
 - **Profilo Valentina (dal 15/10/2026):** stessa app, profilo salvato nel telefono
-  (`buro.profilo`). Solo schede **Calendario**, **Spesa** e **Conti**, si installa come "Calendario"
-  (`manifest-vale.webmanifest`, scelto da uno script in `<head>`). Nella vista **Insieme** i
+  (`buro.profilo`). Solo schede **Calendario**, **Spesa** (con le carte) e **Conti**. Dal 27/11/2026
+  si chiama "Burocrazia" con lo stesso logo di Nicolò (prima "Calendario"); il suo manifest resta
+  un file a parte (`manifest-vale.webmanifest`, scelto da uno script in `<head>`) perché la sua app
+  installata è legata a quello. Nella vista **Insieme** i
   turni grandi sono di chi usa l'app e quelli dell'altro stanno nella fascia sotto. Delle
   scadenze vede solo quelle **Casa / coppia**, in sola lettura (dal 30/10/2026). I commit dal
   suo telefono hanno l'etichetta `app-vale:`.
@@ -100,6 +102,35 @@ del telefono (`buro.spesaSpuntate`): restano chiudendo l'app ma l'altro telefono
 restano canali a parte. Il tocco si legge da `pointerdown`/`pointerup`, non da `click`: la cattura
 del puntatore dello swipe può non farlo arrivare.
 
+## Carte fedeltà e tessere sanitarie (dal 27/11/2026)
+
+Sotto-scheda **CARTE** della scheda Spesa (LISTA · CARTE; l'app ricorda l'ultima in
+`buro.spesaVista`). Scelta il 27/11 guardando tre anteprime vere affiancate (sesta scheda e
+striscia di carte in cima alla lista scartate). Serve a disinstallare Klarna.
+- **Carte:** `carte.json` nel repo privato, sui due telefoni e offline; Valentina le vede e le
+  gestisce tutte. Logica pura in `js/carte.js`, DOM in `js/carte-ui.js`. Niente motore Python:
+  il file lo scrivono solo l'app (e l'import una tantum da Klarna).
+- **Uso:** tocco = schermo bianco col codice grande, il numero sotto e lo schermo che non si
+  spegne (Wake Lock); si chiude col tocco o con "indietro". La luminosità non si può alzare dal
+  web. Più usate in cima, con un contatore per telefono (`buro.carteUso`). Swipe = modifica/elimina.
+- **Nuova carta:** a mano o con **📷 Inquadra** (`BarcodeDetector`; se manca, il pulsante non
+  c'è). 13 cifre = sempre EAN-13, così una cifra sbagliata viene segnalata.
+- **Librerie** copiate in `js/vendor/` (JsBarcode 3.11.6, qrcode-generator 1.4.4 come
+  `qrcode.js`, licenze MIT in testa) e nello shell del service worker: alla cassa spesso non
+  c'è campo.
+- **Tessere sanitarie:** solo nel `localStorage` del telefono di Nicolò (`buro.tessereLocali`),
+  sezione assente nel profilo di Valentina. Il codice a barre è il codice fiscale (Code 39),
+  tolto apposta dal repo a giugno: mai su GitHub, mai nello snapshot. "Esci" non le cancella;
+  si tolgono solo con Elimina (con conferma). Se si cancellano i dati di Chrome o si cambia
+  telefono vanno rimesse (📷 Inquadra sulla tessera). Per metterle al sicuro un giorno: backup
+  cifrato con password, non il repo in chiaro.
+- **Anteprima:** `?tab=spesa&spesavista=carte` (+ `carte=`, `tessere=` con file di prova fuori
+  dai repo, `cartaapri=<id>`, `tesseraapri=<id>`, `carteform=1`, `tesseraform=1`). Test:
+  `node --test "test/*.test.mjs"` (non `node --test test/`, che su Node 22 non va). I codici
+  disegnati sono stati riletti con `zxing-cpp` e coincidono col numero, anche sul telefono.
+- **Aperto:** una carta letta a una cassa vera (conferma anche i 6 EAN-13 dedotti dalla cifra
+  di controllo), apertura in modalità aereo, numero e scadenza delle tessere dei nonni.
+
 ## Aggiornamenti dell'app (dal 02/11/2026)
 
 GitHub Pages fa tenere ai browser ogni file 10 minuti (`max-age=600`): con il service
@@ -157,10 +188,20 @@ suo, fa **sempre `git pull`** prima di lavorare.
 
 ## Stato
 
-- **2026-06-27:** scritta in locale (scaffold, client API, model, store, UI, onboarding,
-  PWA/offline, test). Logica pura cross-validata contro i motori Python.
-- **Da fare (lo fa Nicolò):** creare il repo pubblico `burocrazia-app`, abilitare Pages,
-  creare il PAT, push, installare sul telefono e provare. Vedi [`README.md`](README.md).
+**LIVE dal 2026-06-27** su https://trava91.github.io/burocrazia-app/ (repo pubblico
+`Trava91/burocrazia-app`, GitHub Pages), installata sul telefono di Nicolò.
+
+- **2026-06-27:** scritta, pubblicata e installata lo stesso giorno. Logica pura
+  cross-validata contro i motori Python.
+- **2026-07-29:** rinnovo del token con un tap (`?setup=<token>`). Token attuale annuale,
+  scade il 29/08/2027 (promemoria `rinnovo-token-pwa-burocrazia` nello scadenzario).
+- **2026-10-14:** scheda Calendario. **2026-10-15:** profilo Valentina. **2026-10-30:** vista Insieme a righe.
+- **2026-11-02:** scheda Conti e scheda Invia spenta. **2026-11-07:** notifiche dei Conti.
+  **2026-11-08:** spunta della spesa.
+- **2026-11-27:** carte fedeltà e tessere sanitarie; l'app di Valentina diventa "Burocrazia"
+  col logo di Nicolò (`buro-v25`; sul suo telefono nome e logo li aggiorna Chrome a un avvio:
+  da controllare).
+- **Aperto:** le notifiche dei Conti non sono ancora state provate sui due telefoni (11/11/2026).
 
 ## Limiti noti (per onestà)
 
