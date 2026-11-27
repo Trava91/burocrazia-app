@@ -153,7 +153,7 @@ function wireSettings() {
     const url = store.linkInvito("valentina");
     const testo = "Ecco la tua app con calendario e spesa: aprila in Chrome e poi \"Aggiungi a schermata Home\". Dopo averla aperta cancella questo messaggio (contiene la chiave d'accesso).";
     try {
-      if (navigator.share) { await navigator.share({ title: "Calendario e spesa", text: testo, url }); return; }
+      if (navigator.share) { await navigator.share({ title: "Burocrazia", text: testo, url }); return; }
     } catch (err) {
       if (err?.name === "AbortError") return;
     }

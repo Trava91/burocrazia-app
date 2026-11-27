@@ -6,7 +6,9 @@
   <title>Burocrazia</title>
 
   <!-- PWA -->
-  <!-- Manifest per profilo: l'app di Valentina si installa come "Calendario".
+  <!-- Manifest per profilo. Dal 27/11/2026 quello di Valentina ha nome e logo uguali
+       ("Burocrazia"), ma resta un file a parte: la sua app installata è legata a quel
+       file, e cambiandone solo il contenuto Chrome la aggiorna senza reinstallarla.
        Il profilo arriva dal link (?profilo=valentina) e resta nel telefono. -->
   <script>
     (function () {
@@ -18,7 +20,6 @@
       } catch (e) { /* storage bloccato: profilo di default */ }
       var vale = p === "valentina";
       document.write('<link rel="manifest" href="' + (vale ? "manifest-vale.webmanifest" : "manifest.webmanifest") + '">');
-      if (vale) document.title = "Calendario";
     })();
   </script>
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">

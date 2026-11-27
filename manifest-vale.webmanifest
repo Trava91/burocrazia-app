@@ -1,7 +1,7 @@
 {
-  "name": "Calendario e spesa",
-  "short_name": "Calendario",
-  "description": "Turni, appuntamenti e lista della spesa di casa, in tempo reale.",
+  "name": "Burocrazia",
+  "short_name": "Burocrazia",
+  "description": "Turni, appuntamenti, spesa, carte e conti di casa, in tempo reale.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -11,7 +11,7 @@
   "lang": "it",
   "icons": [
     {
-      "src": "icons/icon-vale.svg",
+      "src": "icons/icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"
