@@ -119,8 +119,16 @@
 
     <!-- Pannello Spesa -->
     <section id="panel-spesa" class="panel" data-tab="spesa" hidden>
-      <div class="section-head"><h2>Da comprare</h2></div>
-      <ul id="list-spesa" class="list"></ul>
+      <nav class="spesa-subtabs" role="tablist">
+        <button type="button" data-view="lista" class="active">LISTA</button>
+        <button type="button" data-view="carte">CARTE</button>
+      </nav>
+      <div id="spesa-lista">
+        <div class="section-head"><h2>Da comprare</h2></div>
+        <ul id="list-spesa" class="list"></ul>
+      </div>
+      <!-- carte fedeltà (carte.json) + tessere sanitarie (solo su questo telefono): js/carte-ui.js -->
+      <div id="carte-body" hidden></div>
     </section>
 
     <!-- Pannello Conti (spese di coppia: lo Splitwise di casa) -->
@@ -210,6 +218,17 @@
     </header>
     <form id="sheet-form" class="sheet-form"></form>
   </section>
+
+  <!-- ================= CARTA A SCHERMO INTERO (da far leggere alla cassa) ================= -->
+  <div id="carta-full" class="carta-full" role="dialog" aria-modal="true" aria-label="Carta" hidden></div>
+
+  <!-- ================= FOTOCAMERA (inquadra il codice di una carta) ================= -->
+  <div id="scan" class="scan" role="dialog" aria-modal="true" aria-label="Inquadra il codice" hidden>
+    <video muted playsinline></video>
+    <div class="scan-mirino" aria-hidden="true"></div>
+    <p class="scan-testo">Inquadra il codice a barre</p>
+    <button type="button" class="btn-secondary scan-annulla" data-scan-annulla>Annulla</button>
+  </div>
 
   <!-- ================= TOAST ================= -->
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>

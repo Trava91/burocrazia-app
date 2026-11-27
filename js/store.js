@@ -11,6 +11,7 @@ import { GitHubApi, ApiError } from "./api.js";
 import * as model from "./model.js";
 import * as cal from "./calendario.js";
 import * as conti from "./conti.js";
+import * as carte from "./carte.js";
 
 const LS = {
   token: "buro.token",
@@ -40,10 +41,11 @@ const FILES = {
   conti: { path: "conti.json", key: "movimenti" },
   categorie: { path: "categorie-conti.json", key: "categorie" }, // sola lettura: lo aggiorna il PC
   iscrizioni: { path: "iscrizioni-push.json", key: "persone" },  // telefoni che ricevono le notifiche dei Conti
+  carte: { path: "carte.json", key: "carte" },                   // carte fedeltà (le tessere sanitarie NO: solo sul telefono)
 };
-// File del calendario e dei conti: se mancano (404) l'app parte lo stesso.
-const OPTIONAL = new Set(["turni", "agenda", "conti", "categorie", "iscrizioni"]);
-const EMPTY = { agenda: { appuntamenti: [] }, conti: { movimenti: [] } };
+// File del calendario, dei conti e delle carte: se mancano (404) l'app parte lo stesso.
+const OPTIONAL = new Set(["turni", "agenda", "conti", "categorie", "iscrizioni", "carte"]);
+const EMPTY = { agenda: { appuntamenti: [] }, conti: { movimenti: [] }, carte: { carte: [] } };
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const vuoto = () => Object.fromEntries(Object.keys(FILES).map((k) => [k, null]));
@@ -96,6 +98,7 @@ export class Store {
     return `${base}?profilo=${profilo}&setup=${encodeURIComponent(this.token)}`;
   }
 
+  // Le tessere sanitarie (buro.tessereLocali) restano apposta: esistono solo su questo telefono.
   removeToken() {
     localStorage.removeItem(LS.token);
     localStorage.removeItem(LS.snapshot);
@@ -417,6 +420,31 @@ export class Store {
     return this.mutate("conti",
       (arr) => (arr || []).filter((x) => x.id !== id),
       `app: conti elimina ${m ? m.titolo : id}`);
+  }
+
+  // --- carte fedeltà -------------------------------------------------------
+  aggiungiCarta(campi) {
+    // creata una volta sola (stessa data): se c'è un conflitto non si raddoppia;
+    // se nel frattempo l'altro telefono ha preso lo stesso id, ne prende un altro
+    const nuova = carte.newCarta(campi, this.list("carte"));
+    return this.mutate("carte", (arr) => {
+      const a = arr || [];
+      if (a.some((x) => x.data === nuova.data && x.nome === nuova.nome)) return a;
+      const id = a.some((x) => x.id === nuova.id) ? carte.newCarta(campi, a).id : nuova.id;
+      return [...a, { ...nuova, id }];
+    }, `app: nuova carta ${nuova.nome}`);
+  }
+
+  modificaCarta(id, campi) {
+    return this.mutate("carte",
+      (arr) => (arr || []).map((x) => (x.id === id ? carte.aggiornaCarta(x, campi) : x)),
+      `app: modifica carta ${id}`);
+  }
+
+  eliminaCarta(id) {
+    const c = this.list("carte").find((x) => x.id === id);
+    return this.mutate("carte", (arr) => (arr || []).filter((x) => x.id !== id),
+      `app: elimina carta ${c ? c.nome : id}`);
   }
 
   // --- deep-link Telegram --------------------------------------------------

@@ -5,9 +5,10 @@ import { GitHubApi } from "./api.js";
 import { UI, showToast, TAB_INVIA } from "./ui.js";
 import { CalendarUI } from "./cal-ui.js";
 import { ContiUI } from "./conti-ui.js";
+import { CarteUI } from "./carte-ui.js";
 import * as notifiche from "./notifiche.js";
 
-const APP_VERSION = "1.4.2";
+const APP_VERSION = "1.5.0";
 const PAT_URL = "https://github.com/settings/personal-access-tokens/new";
 
 const $ = (s) => document.querySelector(s);
@@ -18,6 +19,8 @@ const calUI = new CalendarUI(store, ui);
 ui.cal = calUI;
 const contiUI = new ContiUI(store, ui);
 ui.conti = contiUI;
+const carteUI = new CarteUI(store, ui);
+ui.carte = carteUI;
 store.onChange(() => ui.renderAll());
 
 // --- schermate -------------------------------------------------------------
@@ -220,6 +223,7 @@ function main() {
   wireSettings();
   calUI.init();
   contiUI.init();
+  carteUI.init();
   ui.init();
   registerSW();
 

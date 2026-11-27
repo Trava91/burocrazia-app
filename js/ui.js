@@ -24,6 +24,13 @@ function leggiSpuntate() {
   try { return new Set(JSON.parse(localStorage.getItem(SPUNTATE)) || []); } catch { return new Set(); }
 }
 
+// Sotto-scheda della Spesa (lista o carte): ricordata su questo telefono, così alla
+// cassa si riapre sulle carte.
+const SPESA_VISTA = "buro.spesaVista";
+function leggiSpesaVista() {
+  try { return localStorage.getItem(SPESA_VISTA) === "carte" ? "carte" : "lista"; } catch { return "lista"; }
+}
+
 // --- toast (anche standalone, usato da main.js) -----------------------------
 // opts: { actionLabel, onAction, duration }
 let toastTimer = null;
@@ -64,8 +71,10 @@ export class UI {
     this.openRow = null; // riga con lo swipe aperto (per chiuderla)
     this.cal = null;     // CalendarUI, collegata da main.js
     this.conti = null;   // ContiUI, collegata da main.js
+    this.carte = null;   // CarteUI, collegata da main.js
     this.sheetKind = null; // "form" | "giorno" | null (sheet chiuso)
     this.spuntate = leggiSpuntate(); // id delle voci spesa barrate
+    this.spesaVista = leggiSpesaVista(); // "lista" | "carte"
   }
 
   init() {
@@ -84,9 +93,15 @@ export class UI {
       if (this.tab === "calendario") this.cal?.apriFormAppuntamento(null, this.cal.selected);
       else if (this.tab === "scadenze") this.openScadenzaForm();
       else if (this.tab === "appunti") this.openAppuntoForm();
+      else if (this.tab === "spesa" && this.spesaVista === "carte") this.carte?.apriForm();
       else if (this.tab === "spesa") this.openSpesaForm();
       else if (this.tab === "conti") this.conti?.apriForm();
     });
+
+    // Sotto-schede della Spesa: LISTA · CARTE
+    document.querySelectorAll(".spesa-subtabs button").forEach((b) =>
+      b.addEventListener("click", () => this.setSpesaVista(b.dataset.view)));
+    this.setSpesaVista(this.spesaVista);
 
     // Sheet
     $("#sheet-close").addEventListener("click", () => this.closeSheet());
@@ -137,11 +152,22 @@ export class UI {
     this.closeOpenRow();
   }
 
+  setSpesaVista(vista) {
+    this.spesaVista = vista === "carte" ? "carte" : "lista";
+    try { localStorage.setItem(SPESA_VISTA, this.spesaVista); } catch { /* best-effort */ }
+    document.querySelectorAll(".spesa-subtabs button").forEach((b) =>
+      b.classList.toggle("active", b.dataset.view === this.spesaVista));
+    $("#spesa-lista").hidden = this.spesaVista !== "lista";
+    $("#carte-body").hidden = this.spesaVista !== "carte";
+    this.closeOpenRow();
+  }
+
   // --- render --------------------------------------------------------------
   renderAll() {
     this.renderScadenze();
     this.renderAppunti();
     this.renderSpesa();
+    this.carte?.render();
     this.cal?.render();
     this.conti?.render();
     this.renderSync();

@@ -19,7 +19,10 @@
              &giorno=YYYY-MM-DD (apre il dettaglio)  &mese=YYYY-MM  &tab=scadenze…
              Conti: &tab=conti  &conti=<percorso di un conti.json di prova>  &contivista=riepilogo
              &contimese=YYYY-MM  &contiform=1 (form nuova spesa)  &contititolo=… (titolo nel form)
-  Dati: ../../scadenzario/{scadenzario,memoria,lista-spesa,turni,agenda,conti,categorie-conti}.json
+             Carte: &tab=spesa&spesavista=carte  &carte=<carte.json di prova>  &tessere=<tessere di prova>
+             &cartaapri=<id> (schermo intero)  &tesseraapri=<id>  &carteform=1  &tesseraform=1
+             Le tessere di prova restano nella pagina: non toccano il localStorage.
+  Dati: ../../scadenzario/{scadenzario,memoria,lista-spesa,turni,agenda,conti,categorie-conti,carte}.json
   più le note di Shifter dello screenshot se agenda.json è ancora vuota.
   Fuori dallo shell del service worker: non finisce nell'app installata.
 -->
@@ -42,6 +45,7 @@
   import { UI } from "../js/ui.js";
   import { CalendarUI } from "../js/cal-ui.js";
   import { ContiUI } from "../js/conti-ui.js";
+  import { CarteUI } from "../js/carte-ui.js";
   import { ApiError as ApiErr } from "../js/api.js";
 
   // 1. markup dell'app: preso da index.html, così l'anteprima non diverge
@@ -54,10 +58,13 @@
   const base = "../../scadenzario/";
   const files = {};
   for (const f of ["scadenzario.json", "memoria.json", "lista-spesa.json", "turni.json", "agenda.json",
-                   "conti.json", "categorie-conti.json", "iscrizioni-push.json"]) {
+                   "conti.json", "categorie-conti.json", "iscrizioni-push.json", "carte.json"]) {
     const r = await fetch(base + f);
     files[f] = r.ok ? await r.json() : null;
   }
+  // ?carte=<percorso> → carte di prova (anche queste FUORI dai repo)
+  const carteDemo = new URLSearchParams(location.search).get("carte");
+  if (carteDemo) files["carte.json"] = await (await fetch(carteDemo)).json();
   // ?conti=<percorso> → movimenti di prova (tenerli FUORI dai repo: questo è pubblico)
   const contiDemo = new URLSearchParams(location.search).get("conti");
   if (contiDemo) files["conti.json"] = await (await fetch(contiDemo)).json();
@@ -101,9 +108,16 @@
   ui.cal = calUI;
   const contiUI = new ContiUI(store, ui);
   ui.conti = contiUI;
+  const carteUI = new CarteUI(store, ui);
+  ui.carte = carteUI;
   store.onChange(() => ui.renderAll());
 
   const q = new URLSearchParams(location.search);
+  // tessere di prova solo in memoria: niente scritture nel localStorage dell'anteprima
+  carteUI.tessere = q.get("tessere") ? await (await fetch(q.get("tessere"))).json() : [];
+  carteUI._salvaTessere = (nuove) => { carteUI.tessere = nuove; carteUI.render(); return true; };
+  carteUI.uso = {};
+  if (q.get("spesavista")) ui.spesaVista = q.get("spesavista");
   calUI.persona = q.get("persona") || store.profilo;
   if (q.get("vista")) calUI.view = q.get("vista");
   if (q.get("mese")) { calUI.y = +q.get("mese").slice(0, 4); calUI.m = +q.get("mese").slice(5, 7); }
@@ -113,9 +127,15 @@
 
   calUI.init();
   contiUI.init();
+  carteUI.init();
   ui.init();
   document.getElementById("app").hidden = false;
   await store.load();
+  if (q.get("cartaapri")) await carteUI.apri(store.list("carte").find((x) => x.id === q.get("cartaapri")));
+  if (q.get("tesseraapri")) await carteUI.apriTessera(carteUI.tessere.find((x) => x.id === q.get("tesseraapri")));
+  if (q.get("carteform")) carteUI.apriForm();
+  if (q.get("tesseraform")) carteUI.apriFormTessera();
+  window.__carte = carteUI;
   if (q.get("giorno")) calUI.apriDettaglio(q.get("giorno"));
   if (q.get("pennello")) { calUI.startBrush(); calUI.brush.periodo = true; calUI.render(); }
   if (q.get("form")) calUI.apriFormAppuntamento(null, q.get("form"));
@@ -281,10 +301,68 @@
     contiUI.salda(); sf().requestSubmit(); sf().querySelector("[data-si]").click(); await aspetta();
     ok("salda: Sì scrive il movimento", nMov() === n0 + 1);
 
+    // carte fedeltà: aggiunta, conflitto con l'altro telefono, modifica, eliminazione
+    const carteF = () => F("carte.json").carte;
+    const c0 = carteF().length;
+    await store.aggiungiCarta({ nome: "Prova carta", numero: "4006 3813 3393 1", formato: "ean13", colore: "", note: "" });
+    const pc = carteF().find((x) => x.nome === "Prova carta");
+    ok("carte: aggiunta con id, numero pulito, tinta", pc?.id === "prova-carta" && pc.numero === "4006381333931"
+      && /^#/.test(pc.colore) && pc.fonte === "app" && carteF().length === c0 + 1);
+    ok("carte: _schema resta nel file", Boolean(F("carte.json")._schema));
+    let colpoK = true;
+    fakeApi.putFile = async (path, data, sha, msg) => {
+      if (colpoK && path === "carte.json") {
+        colpoK = false;
+        files["carte.json"].carte.push({ id: "altra", nome: "Altra", numero: "96385074", formato: "ean8", data: "2026-11-27T08:00:00.000Z", fonte: "app" });
+        throw new ApiError("conflitto", { status: 409, conflict: true, kind: "conflict" });
+      }
+      return realPut(path, data, sha, msg);
+    };
+    await store.aggiungiCarta({ nome: "Altra", numero: "036000291452", formato: "upca", colore: "", note: "" });
+    fakeApi.putFile = realPut;
+    ok("carte: conflitto con lo stesso id, restano tutte e due", carteF().some((x) => x.id === "altra" && x.formato === "ean8")
+      && carteF().some((x) => x.id === "altra-2" && x.formato === "upca"));
+    await store.modificaCarta("prova-carta", { nome: "Prova carta 2", numero: "96385074", formato: "ean8", colore: "", note: "cassa 3" });
+    const pc2 = carteF().find((x) => x.id === "prova-carta");
+    ok("carte: modifica (id e data restano, colore Auto toglie la tinta salvata)", pc2.nome === "Prova carta 2" && pc2.formato === "ean8"
+      && pc2.note === "cassa 3" && !("colore" in pc2) && pc2.data === pc.data);
+    for (const id of ["prova-carta", "altra", "altra-2"]) await store.eliminaCarta(id);
+    ok("carte: eliminate", carteF().length === c0);
+
+    // form: formato proposto dal numero, numero sbagliato non si salva
+    carteUI.apriForm();
+    const fc = document.getElementById("sheet-form");
+    fc.elements.numero.value = "96385074"; fc.elements.numero.dispatchEvent(new Event("input"));
+    ok("form carta: formato proposto dal numero", fc.elements.formato.value === "ean8");
+    fc.elements.numero.value = "4006381333932"; fc.elements.numero.dispatchEvent(new Event("input"));
+    ok("form carta: EAN-13 con una cifra sbagliata blocca il Salva", fc.elements.formato.value === "ean13"
+      && !fc.checkValidity() && !fc.querySelector("#carta-err").hidden);
+    ui.closeSheet();
+
+    // profilo di Valentina: tutte le carte, nessuna tessera
+    const primoP = store.profilo;
+    store.setProfilo("valentina"); ui.setSpesaVista("carte"); carteUI.render();
+    ok("Valentina: vede tutte le carte e nessuna tessera",
+      document.querySelectorAll("#carte-body .carte-list li.row").length === carteF().length && !document.querySelector("#carte-body .tessere-list"));
+    store.setProfilo(primoP); carteUI.render();
+
     const atteso = store.profilo === "valentina" ? "app-vale:" : "app:";
     ok(`commit con l'etichetta ${atteso}`, String(window.__ultimoCommit).startsWith(atteso));
     await store.aggiungiAppuntamento({ titolo: "Di coppia", data: "2026-10-26", ora: "20:00", chi: "entrambi" });
     ok("appuntamento di coppia salvato con chi", F("agenda.json").appuntamenti.find((x) => x.titolo === "Di coppia")?.chi === "entrambi");
+
+    // tessere sanitarie: nel loro posto del telefono, mai nello snapshot, e "Esci" non le cancella
+    // (per ultimo: removeToken svuota lo store dell'anteprima)
+    const LS_T = "buro.tessereLocali", primaT = localStorage.getItem(LS_T);
+    const cfProva = "RSSMRA85T10A562S"; // esempio pubblico
+    CarteUI.prototype._salvaTessere.call(carteUI, [{ id: "prova", nome: "Prova", cf: cfProva, numero_tessera: null, scadenza: null }]);
+    ok("tessere: salvate solo nel loro posto", localStorage.getItem(LS_T).includes(cfProva) && !JSON.stringify(store.data).includes(cfProva));
+    store._saveSnapshot();
+    ok("tessere: mai nello snapshot", !String(localStorage.getItem("buro.snapshot")).includes(cfProva));
+    store.removeToken();
+    ok("tessere: Esci non le cancella", String(localStorage.getItem(LS_T)).includes(cfProva));
+    if (primaT === null) localStorage.removeItem(LS_T); else localStorage.setItem(LS_T, primaT);
+
     const ko = out.filter((r) => r.startsWith("KO")).length;
     const pre = document.createElement("pre");
     pre.id = "prova"; pre.textContent = out.join("\n");

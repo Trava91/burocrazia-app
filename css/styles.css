@@ -389,13 +389,13 @@ textarea { resize: vertical; min-height: 84px; }
 }
 .cal-btn.on { background: var(--primary); border-color: var(--primary); }
 
-.cal-subtabs, .conti-subtabs { display: flex; border-bottom: 1px solid var(--border); margin: 0 6px 2px; }
-.cal-subtabs button, .conti-subtabs button {
+.cal-subtabs, .conti-subtabs, .spesa-subtabs { display: flex; border-bottom: 1px solid var(--border); margin: 0 6px 2px; }
+.cal-subtabs button, .conti-subtabs button, .spesa-subtabs button {
   flex: 1; background: transparent; border: 0; cursor: pointer;
   padding: 8px 0 6px; font-weight: 700; font-size: .95rem; letter-spacing: .03em;
   color: var(--muted); border-bottom: 3px solid transparent;
 }
-.cal-subtabs button.active, .conti-subtabs button.active { color: var(--text); border-bottom-color: var(--primary); }
+.cal-subtabs button.active, .conti-subtabs button.active, .spesa-subtabs button.active { color: var(--text); border-bottom-color: var(--primary); }
 
 .cal-head { display: flex; align-items: center; justify-content: space-between; padding: 0 2px 2px; }
 .cal-head h2 { font-size: 1.35rem; font-weight: 800; letter-spacing: .01em; color: var(--text); cursor: pointer; }
@@ -632,3 +632,62 @@ div.day-item { cursor: default; }
 .cbar.senza .cbar-fill { background: var(--muted); }
 .cbar-sub { display: block; color: var(--muted); font-size: .8rem; }
 .cbar:active .cbar-fill, .cbar:focus-visible .cbar-fill { filter: brightness(1.12); }
+
+/* ============ Carte fedeltà e tessere sanitarie ============ */
+.carta-chip {
+  flex: 0 0 auto; width: 52px; height: 34px; border-radius: 6px;
+  display: grid; place-items: center; color: #fff; font-weight: 800; font-size: .92rem;
+  letter-spacing: .02em; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12);
+}
+.tessera-chip { background: #2f6f9f; }
+.carta-num { font-variant-numeric: tabular-nums; letter-spacing: .02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.carta-go { flex: 0 0 auto; color: var(--muted); font-size: 1.6rem; line-height: 1; }
+.tessere-head { padding-top: 22px; }
+/* i pulsanti dello swipe non devono sbucare di un pixel sotto la riga (arrotondamenti) */
+.carte-list .row-actions, .tessere-list .row-actions { top: 1px; bottom: 1px; }
+.tessere-head h2 { text-transform: none; letter-spacing: 0; font-size: .85rem; }
+
+/* schermo intero: sempre nero su bianco (anche col tema scuro), come una carta vera */
+.carta-full {
+  position: fixed; inset: 0; z-index: 70; background: #fff; color: #111;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+  padding: 24px 0 calc(56px + var(--safe-b)); text-align: center; cursor: pointer;
+}
+.cf-nome { font-size: 1.6rem; font-weight: 800; color: #111; padding: 0 16px; }
+.cf-codice { width: 100%; min-height: 40px; background: #fff; }
+.cf-codice svg { display: block; width: 100%; height: auto; }
+.cf-codice.qr svg { width: min(78vw, 52vh); margin: 0 auto; }
+.cf-numero {
+  font-family: ui-monospace, "Roboto Mono", Consolas, monospace; color: #000;
+  font-size: clamp(1.3rem, 6.4vw, 2.4rem); font-weight: 700; letter-spacing: .05em;
+  padding: 0 12px; overflow-wrap: anywhere; line-height: 1.25;
+}
+.cf-numero.solo { font-size: clamp(2rem, 10vw, 3.6rem); }
+.cf-extra { color: #333; font-size: 1.05rem; line-height: 1.5; }
+.cf-hint { position: absolute; left: 0; right: 0; bottom: calc(18px + var(--safe-b)); margin: 0; color: #777; font-size: .85rem; padding: 0 16px; }
+
+/* fotocamera */
+.scan { position: fixed; inset: 0; z-index: 72; background: #000; display: flex; align-items: center; justify-content: center; }
+.scan video { width: 100%; height: 100%; object-fit: cover; }
+.scan-mirino {
+  position: absolute; left: 8%; right: 8%; top: 36%; height: 26%;
+  border: 3px solid rgba(255, 255, 255, .9); border-radius: 14px; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .35);
+}
+.scan-testo { position: absolute; top: calc(18px + env(safe-area-inset-top, 0px)); left: 0; right: 0; margin: 0; color: #fff; font-weight: 600; text-align: center; }
+.scan-annulla { position: absolute; left: 18px; right: 18px; bottom: calc(24px + var(--safe-b)); width: auto; }
+
+/* form: numero + Inquadra, tinte */
+.num-pick { display: flex; gap: 8px; margin-top: 6px; }
+.num-pick input { flex: 1 1 auto; min-width: 0; margin-top: 0; font-variant-numeric: tabular-nums; }
+.btn-scan {
+  flex: 0 0 auto; border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+  border-radius: 10px; padding: 0 12px; font: inherit; font-size: .92rem; font-weight: 600; cursor: pointer;
+}
+.tinte { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.tinte input { position: absolute; opacity: 0; pointer-events: none; }
+.tinte label {
+  margin: 0; width: 38px; height: 38px; border-radius: 50%; cursor: pointer;
+  display: grid; place-items: center; border: 3px solid transparent; box-shadow: 0 0 0 1px var(--border);
+}
+.tinte label.auto { width: auto; padding: 0 12px; border-radius: 999px; background: var(--surface-2); color: var(--text); font-size: .85rem; font-weight: 600; }
+.tinte input:checked + label { border-color: var(--text); }
